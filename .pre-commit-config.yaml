@@ -1,0 +1,21 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff
+        entry: .venv/Scripts/python.exe -m ruff check .
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: mypy
+        name: mypy
+        entry: .venv/Scripts/python.exe -m mypy app backend
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: project-tests
+        name: Project tests
+        entry: .venv/Scripts/python.exe -m pytest
+        language: system
+        pass_filenames: false
+        always_run: true

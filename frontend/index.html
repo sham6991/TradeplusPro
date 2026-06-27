@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tradeplus Pro — Phase 14 Release Candidate</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f7fb;
+        --panel: #ffffff;
+        --panel-2: #eef4fb;
+        --text: #172033;
+        --muted: #627086;
+        --line: #d8e1ed;
+        --blue: #2563eb;
+        --green: #15803d;
+        --amber: #b45309;
+        --red: #b91c1c;
+        --paper: #0f766e;
+        --backtest: #6d28d9;
+        --shadow: 0 18px 44px rgba(25, 42, 70, 0.12);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #07111f;
+        --panel: #0d1b2d;
+        --panel-2: #12243a;
+        --text: #e9f0fb;
+        --muted: #9fb0c7;
+        --line: #203650;
+        --shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); }
+      button, input, select { font: inherit; }
+      button:focus-visible, a:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+      .app-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr) 330px;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .topbar, .bottombar {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        flex-wrap: wrap;
+        padding: 0.75rem 1rem;
+        background: rgba(255, 255, 255, 0.9);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(12px);
+      }
+      [data-theme="dark"] .topbar, [data-theme="dark"] .bottombar {
+        background: rgba(13, 27, 45, 0.92);
+      }
+      .bottombar { border-top: 1px solid var(--line); border-bottom: 0; color: var(--muted); font-size: 0.78rem; }
+      .brand { font-weight: 900; letter-spacing: -0.03em; margin-right: 0.2rem; }
+      .sidebar, .right-panel {
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+        padding: 1rem;
+        overflow: auto;
+      }
+      .right-panel { border-right: 0; border-left: 1px solid var(--line); }
+      .main { padding: 1.2rem; overflow: auto; }
+      .nav-link {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        display: block;
+        padding: 0.72rem 0.82rem;
+        border-radius: 12px;
+        cursor: pointer;
+        text-align: left;
+        font-weight: 650;
+      }
+      .nav-link[aria-current="page"] { background: var(--panel-2); color: var(--text); }
+      .badge, .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.32rem 0.56rem;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        font-size: 0.76rem;
+        font-weight: 850;
+        white-space: nowrap;
+      }
+      .tone-success { color: var(--green); background: #dcfce7; border-color: #bbf7d0; }
+      .tone-warning { color: var(--amber); background: #fef3c7; border-color: #fde68a; }
+      .tone-danger { color: var(--red); background: #fee2e2; border-color: #fecaca; }
+      .tone-info, .tone-dry-run { color: #1d4ed8; background: #dbeafe; border-color: #bfdbfe; }
+      .tone-paper { color: var(--paper); background: #ccfbf1; border-color: #99f6e4; }
+      .tone-backtest { color: var(--backtest); background: #ede9fe; border-color: #ddd6fe; }
+      .tone-neutral { color: var(--muted); background: var(--panel-2); }
+      .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+      .page-header h1 { margin: 0 0 0.25rem; font-size: clamp(1.55rem, 2.8vw, 2.25rem); }
+      .page-header p { margin: 0; color: var(--muted); max-width: 900px; }
+      .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
+      .card {
+        grid-column: span 4;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 1rem;
+        box-shadow: var(--shadow);
+        min-height: 142px;
+      }
+      .card.wide { grid-column: span 8; }
+      .card.full { grid-column: 1 / -1; }
+      .card h2, .card h3 { margin: 0 0 0.55rem; }
+      .muted { color: var(--muted); }
+      .metric-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.75rem; }
+      .metric { padding: 0.68rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+      .metric strong { display: block; font-size: 1.02rem; overflow-wrap: anywhere; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.9rem; }
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 0.62rem 0.82rem;
+        cursor: pointer;
+        font-weight: 750;
+      }
+      .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+      .btn.danger { background: #fee2e2; border-color: #fecaca; color: var(--red); }
+      .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+      .alert { border-left: 5px solid var(--amber); padding: 0.75rem 0.85rem; background: var(--panel-2); border-radius: 12px; margin: 0.6rem 0; }
+      .alert.critical { border-left-color: var(--red); }
+      .table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+      .table th, .table td { text-align: left; border-bottom: 1px solid var(--line); padding: 0.7rem; vertical-align: top; }
+      .empty, .error, .loading { padding: 1.2rem; border: 1px dashed var(--line); border-radius: 16px; background: var(--panel); color: var(--muted); }
+      .locked-panel { border-color: #fecaca; background: #fff1f2; }
+      [data-theme="dark"] .locked-panel { background: #2a1218; }
+      @media (max-width: 1100px) {
+        .app-shell { grid-template-columns: 225px minmax(0, 1fr); }
+        .right-panel { display: none; }
+        .card, .card.wide { grid-column: span 6; }
+      }
+      @media (max-width: 760px) {
+        .app-shell { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+        .sidebar { border-right: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.35rem; }
+        .card, .card.wide { grid-column: 1 / -1; }
+        .page-header { display: block; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { scroll-behavior: auto !important; transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="app-shell" data-theme="light">
+      <header class="topbar" id="topbar">
+        <div class="brand">Tradeplus Pro</div>
+        <span class="badge tone-neutral">Local Time pending</span>
+        <span class="badge tone-danger">Loading release candidate safety state…</span>
+      </header>
+      <nav class="sidebar" id="sidebar" aria-label="Main navigation"></nav>
+      <main class="main" id="main" tabindex="-1" aria-label="Loading backend state">
+        <div class="loading">Loading Control Room…</div>
+      </main>
+      <aside class="right-panel" id="right-panel" aria-label="Alerts and active trade"></aside>
+      <footer class="bottombar" id="bottombar">Preparing bounded polling…</footer>
+    </div>
+
+    <script>
+      const SENSITIVE_KEYS = ["api_secret", "access_token", "request_token", "enctoken", "checksum", "authorization"];
+      const ROUTES = {
+        "/": "dashboard",
+        "/dashboard": "dashboard",
+        "/connection": "connection",
+        "/contracts": "contracts",
+        "/market-data": "market-data",
+        "/market-behaviour": "market-behaviour",
+        "/trade-strategy": "trade-strategy",
+        "/execution": "execution",
+        "/live-ops": "live-ops",
+        "/paper": "paper",
+        "/backtesting": "backtesting",
+        "/schema": "schema",
+        "/settings": "settings",
+        "/reports": "reports",
+        "/logs": "logs",
+        "/safety": "safety",
+        "/help": "help",
+      };
+      const state = {
+        shell: null,
+        dashboard: null,
+        alerts: [],
+        page: ROUTES[window.location.pathname] || "dashboard",
+        lastUpdated: null,
+        error: null,
+        visible: true,
+      };
+
+      function redact(value) {
+        if (Array.isArray(value)) return value.map(redact);
+        if (value && typeof value === "object") {
+          return Object.fromEntries(Object.entries(value).map(([key, val]) => {
+            const sensitive = SENSITIVE_KEYS.some((needle) => key.toLowerCase().includes(needle));
+            return [key, sensitive ? "[REDACTED]" : redact(val)];
+          }));
+        }
+        return value;
+      }
+      async function apiGet(path, { timeoutMs = 5000 } = {}) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(path, { signal: controller.signal, headers: { "Accept": "application/json" } });
+          const payload = await response.json();
+          if (!response.ok || payload.success === false) throw new Error(payload.message || `Request failed: ${response.status}`);
+          return redact(payload.data);
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+      async function apiPost(path, body, { dangerous = false } = {}) {
+        if (dangerous && !window.confirm("Confirm this guarded action. Real orders remain backend-gated.")) {
+          return { success: false, message: "Action cancelled by user." };
+        }
+        const response = await fetch(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(body || {}),
+        });
+        return redact(await response.json());
+      }
+      function toneClass(tone) { return `tone-${String(tone || "neutral").toLowerCase()}`; }
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;",
+        }[char]));
+      }
+      function metric(label, value) {
+        return `<div class="metric"><span class="muted">${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+      }
+      function pageHeader(title, description, badge = "") {
+        return `<section class="page-header"><div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></div>${badge}</section>`;
+      }
+      function findCard(moduleId) {
+        return state.dashboard?.module_cards?.find((card) => card.module_id === moduleId);
+      }
+      function renderCardInner(card, limit = 6) {
+        if (!card) return `<div class="empty">Snapshot unavailable.</div>`;
+        const metrics = Object.entries(card.metrics || {}).slice(0, limit)
+          .map(([key, value]) => metric(key.replaceAll("_", " "), typeof value === "object" ? "review" : value)).join("");
+        return `<span class="badge ${toneClass(card.tone)}">${escapeHtml(card.status)}</span><h2>${escapeHtml(card.title)}</h2><p class="muted">${escapeHtml(card.summary)}</p><div class="metric-row">${metrics}</div>`;
+      }
+      function renderAlerts(alerts) {
+        if (!alerts || alerts.length === 0) return `<div class="empty">No active alerts.</div>`;
+        return alerts.map((alert) => {
+          const ageSeconds = Math.max(0, Math.round((Date.now() - Date.parse(alert.timestamp || new Date())) / 1000));
+          return `<div class="alert ${alert.severity === "critical" ? "critical" : ""}">
+            <strong>${escapeHtml(alert.title)}</strong>
+            <p class="muted">${escapeHtml(alert.message)}</p>
+            <span class="chip ${alert.severity === "critical" ? "tone-danger" : "tone-warning"}">Severity: ${escapeHtml(alert.severity)}</span>
+            <span class="chip tone-neutral">Module: ${escapeHtml(alert.source)}</span>
+            <span class="chip tone-neutral">Age: ${ageSeconds}s</span>
+            <span class="chip tone-info">Action: ${escapeHtml(alert.action_label || "Review")}</span>
+          </div>`;
+        }).join("");
+      }
+      function showError(message) {
+        return `<div class="error">Server unavailable: ${escapeHtml(message)}</div>`;
+      }
+      function renderShell() {
+        const shell = state.shell;
+        if (!shell) return;
+        document.title = `${shell.app_name} — Phase ${shell.phase} Release Candidate`;
+        document.getElementById("topbar").innerHTML = `
+          <div class="brand">${escapeHtml(shell.app_name)}</div>
+          <span class="badge ${toneClass(shell.mode_badge.tone)}">${escapeHtml(shell.mode_badge.label)}</span>
+          ${shell.top_status.map((item) => `<span class="chip ${toneClass(item.tone)}">${escapeHtml(item.label)}: ${escapeHtml(item.value)}</span>`).join("")}
+          <button class="btn" type="button" onclick="toggleTheme()">Toggle theme</button>`;
+        document.getElementById("sidebar").innerHTML = shell.navigation.map((item) => `
+          <button class="nav-link" type="button" aria-current="${state.page === item.item_id ? "page" : "false"}" onclick="navigate('${item.route}')">
+            ${escapeHtml(item.label)}
+          </button>`).join("");
+        document.getElementById("right-panel").innerHTML = `
+          <h2>Alerts & Actions</h2>
+          <p class="muted">${escapeHtml(shell.right_panel.active_trade_summary)}</p>
+          <p class="muted">${escapeHtml(shell.right_panel.order_status_summary)}</p>
+          <p><span class="badge tone-danger">Emergency action: backend gated</span></p>
+          ${renderAlerts(shell.right_panel.alerts)}`;
+        document.getElementById("bottombar").innerHTML = shell.bottom_status.map((item) =>
+          `<span>${escapeHtml(item.label)}: ${escapeHtml(item.value)}</span>`
+        ).join(" · ") + ` · Last UI refresh: ${state.lastUpdated ? state.lastUpdated.toLocaleTimeString() : "pending"}`;
+      }
+      function renderCard(card) {
+        return `<article class="card">${renderCardInner(card, 4)}
+          <div class="actions"><button class="btn primary" type="button" onclick="navigate('${card.route}')">${escapeHtml(card.primary_action || "Open")}</button></div>
+        </article>`;
+      }
+      function renderDashboard() {
+        if (!state.dashboard) return `<div class="loading">Loading dashboard snapshot…</div>`;
+        return `${pageHeader("Release Candidate Control Room", "Single local, safety-first trading terminal. Every page reads backend snapshots; the browser does not decide or place trades.", `<span class="badge tone-danger">CONTROLLED 1-LOT ONLY</span><span class="badge tone-danger">Expansion locked</span>`)}
+          <section class="grid">
+            ${state.dashboard.module_cards.map(renderCard).join("")}
+            <article class="card full"><h2>Alerts</h2>${renderAlerts(state.dashboard.alerts)}</article>
+          </section>`;
+      }
+      async function renderConnection() {
+        const [status, permissions, instruments, staticIp] = await Promise.all([
+          apiGet("/api/connection/status"),
+          apiGet("/api/connection/permissions"),
+          apiGet("/api/connection/instruments/status"),
+          apiGet("/api/connection/static-ip/status"),
+        ]);
+        return `${pageHeader("Zerodha Connection", "Backend-owned connection workflow. Secrets, tokens, checksums, and auth headers stay hidden.", `<span class="badge tone-warning">Tokens hidden</span>`)}
+          <section class="grid">
+            <article class="card wide"><h2>Connection Workflow Status</h2><div class="metric-row">
+              ${metric("Connected", permissions.zerodha_connected)}
+              ${metric("Credentials configured", status.credentials.configured)}
+              ${metric("API key", status.credentials.api_key_masked || "not configured")}
+              ${metric("API secret", status.credentials.api_secret_saved ? "saved encrypted/local" : "not saved")}
+              ${metric("Access token", "hidden")}
+              ${metric("Request token", "hidden")}
+              ${metric("Session", status.connection_state)}
+              ${metric("REST", status.client_status.rest_client_available)}
+              ${metric("WebSocket", status.client_status.ticker_client_available)}
+            </div></article>
+            <article class="card"><h2>Login Flow</h2><ol><li>Save credentials</li><li>Generate login URL</li><li>Open Zerodha login</li><li>Callback received</li><li>Exchange token</li><li>Validate session</li><li>Refresh instruments</li></ol></article>
+            <article class="card"><h2>Instrument Master</h2><div class="metric-row">
+              ${metric("Status", instruments.status)}
+              ${metric("Fresh", instruments.fresh)}
+              ${metric("Total instruments", instruments.total_instruments || 0)}
+              ${metric("NFO available", permissions.capability_flags?.can_fetch_instruments || false)}
+            </div></article>
+            <article class="card"><h2>Permission Matrix</h2><div class="metric-row">
+              ${metric("Historical", permissions.historical_fetch_allowed)}
+              ${metric("Paper live", permissions.paper_live_allowed)}
+              ${metric("Dry-run", permissions.dry_run_order_validation_allowed)}
+              ${metric("Controlled real", permissions.real_order_allowed)}
+            </div><p class="muted">${escapeHtml(permissions.real_order_block_reason)}</p></article>
+            <article class="card"><h2>Static IP</h2>${metric("Status", staticIp.status)}<p class="muted">Static-IP readiness affects real-mode review and never bypasses gates.</p></article>
+            <article class="card"><h2>Recent Events</h2><p class="muted">No credential value, request token, access token, checksum, or Authorization header is rendered here. Use backend audit logs for detailed connection events.</p>${metric("Last action", status.last_action || "none")}${metric("Safe display", "masked metadata only")}</article>
+            <article class="card full"><h2>Safe Actions</h2><div class="actions">
+              <button class="btn" onclick="showToast('Save credentials through /api/connection/credentials; secret is never rendered.')">Save Credentials</button>
+              <button class="btn" onclick="apiPost('/api/connection/login-url', {}).then((r) => showToast(r.message || 'Login URL request complete'))">Generate Login URL</button>
+              <button class="btn" onclick="apiPost('/api/connection/validate-session', {}).then(refreshAll)">Validate Session</button>
+              <button class="btn" onclick="apiPost('/api/connection/instruments/refresh', {}).then(refreshAll)">Refresh Instrument Master</button>
+              <button class="btn danger" onclick="apiPost('/api/connection/logout', {}, { dangerous: true }).then(refreshAll)">Logout</button>
+            </div></article>
+          </section>`;
+      }
+      async function renderContracts() {
+        const readiness = await apiGet("/api/real-mode/readiness");
+        return `${pageHeader("Contract Selection", "Only explicit user-selected CE/PE contracts are valid. No random strike scanning or automatic strike selection exists in the UI.")}
+          <section class="grid">
+            <article class="card">${metric("Selected CE", readiness.source_mode === "MOCKED_GATES" ? "mock-selected" : "not selected")}${metric("Selected PE", readiness.source_mode === "MOCKED_GATES" ? "mock-selected" : "not selected")}</article>
+            <article class="card">${metric("Lot limit", "1")}${metric("Tick/lot source", "instrument master required")}</article>
+            <article class="card wide"><h2>Validation</h2><p class="muted">${escapeHtml((readiness.block_reasons || []).join("; ") || "Contracts must pass backend readiness before controlled real mode can arm.")}</p></article>
+          </section>`;
+      }
+      async function renderMarketData() {
+        const [status, freshness, quality, backlog] = await Promise.all([
+          apiGet("/api/market-data/status"),
+          apiGet("/api/market-data/freshness"),
+          apiGet("/api/market-data/quality"),
+          apiGet("/api/market-data/backlog"),
+        ]);
+        const card = findCard("market_data");
+        return `${pageHeader("Market Data", "Source-labelled market data health. LIVE, REPLAY, FAKE, MANUAL, and DISABLED states are never conflated.")}
+          <section class="grid">
+            <article class="card wide"><h2>Market Data Source</h2>${renderCardInner(card)}<div class="metric-row">${metric("Source", status.source_mode || "DISABLED")}${metric("Message", status.message)}</div></article>
+            <article class="card"><h2>Freshness</h2>${metric("Freshness", freshness.status || "review")}${metric("Instruments", freshness.instrument_count || 0)}</article>
+            <article class="card"><h2>Quality</h2>${metric("Rows", quality.length || 0)}${metric("No fabrication", "missing values stay missing")}</article>
+            <article class="card"><h2>Backlog</h2>${metric("Status", backlog.status || "bounded")}${metric("Queue policy", "bounded/coalesced")}</article>
+          </section>`;
+      }
+      function renderBehaviour() {
+        const card = findCard("market_behaviour");
+        return `${pageHeader("Market Behaviour", "Module 1 explains WAIT/WATCH/READY/NO_TRADE and why-not reasons. It never selects contracts or places orders.")}
+          <section class="grid"><article class="card wide">${renderCardInner(card)}</article><article class="card"><h2>Why / Why Not</h2><p class="muted">Confidence caps, trap/no-chase, event risk, breadth, and data quality are backend-owned reasons.</p></article></section>`;
+      }
+      function renderStrategy() {
+        const card = findCard("trade_strategy");
+        return `${pageHeader("Trade Strategy", "Module 2 shows thesis, entry readiness, SL, target, time stop, and exit plan as instructions only.")}
+          <section class="grid"><article class="card wide">${renderCardInner(card)}</article><article class="card"><h2>Plan status</h2>${metric("Thesis", "backend generated")}${metric("Order execution", "separate locked module")}</article><article class="card"><h2>Risk plan</h2>${metric("Protective SL", "required")}${metric("Target/exit", "SELL LIMIT plan")}</article></section>`;
+      }
+      function renderExecution() {
+        const card = findCard("broker_execution");
+        return `${pageHeader("Broker Execution", "Dry-run/fake lifecycle, duplicate guard, kill switch, reconciliation, and real-lock state. Broad real broker actions remain disabled.", `<span class="badge tone-danger">No general real order sent</span>`)}
+          <section class="grid">
+            <article class="card wide">${renderCardInner(card)}</article>
+            <article class="card locked-panel"><h2>Real lock</h2><p>Only backend-gated one-lot BUY LIMIT / SELL SL / SELL LIMIT workflows may pass. MARKET, SL-M, MIS, CO/BO, random strikes, and UI-triggered trading stay blocked.</p></article>
+            <article class="card full"><h2>Lifecycle</h2><p class="muted">Order ID is an acknowledgement, not a fill. Trade active requires broker-held protective SL confirmation after fill context.</p></article>
+          </section>`;
+      }
+      async function renderLiveOps() {
+        const [snapshot, readiness, incidents] = await Promise.all([
+          apiGet("/api/live-ops/status"),
+          apiGet("/api/live-ops/production-readiness"),
+          apiGet("/api/live-ops/incidents"),
+        ]);
+        return `${pageHeader("Live Operations", "Phase 13 checks remain visible in the Phase 14 release candidate: day-start, pre-market, monitors, restart recovery, EOD, backup, audit, and production readiness.", `<span class="badge tone-danger">Expansion false</span>`)}
+          <section class="grid">
+            <article class="card wide"><h2>Production Readiness</h2><div class="metric-row">${metric("Status", readiness.status)}${metric("Score", readiness.score)}${metric("Controlled 1-lot ready", readiness.ready_for_controlled_1_lot)}${metric("Expansion allowed", readiness.expansion_allowed)}</div>${(readiness.blockers || []).map((item) => `<div class="alert critical"><strong>Why not?</strong><p class="muted">${escapeHtml(item)}</p></div>`).join("")}</article>
+            <article class="card">${metric("Live ops", snapshot.live_ops_status)}${metric("Day start", snapshot.day_start_status)}${metric("Pre-market", snapshot.pre_market_status)}${metric("EOD", snapshot.eod_status)}</article>
+            <article class="card">${metric("Latency", snapshot.broker_latency_status)}${metric("Rate limits", snapshot.rate_limit_status)}${metric("WebSocket", snapshot.websocket_health_status)}${metric("Order updates", snapshot.order_update_health_status)}</article>
+            <article class="card">${metric("System", snapshot.system_health_status)}${metric("Clock drift", snapshot.clock_drift_status)}${metric("Network", snapshot.network_health_status)}${metric("Audit", snapshot.audit_integrity_status)}</article>
+            <article class="card full"><h2>Incidents</h2>${renderAlerts((incidents.active_incidents || []).map((incident) => ({ alert_id: incident.incident_id, severity: incident.severity === "LOCKDOWN" ? "critical" : "warning", title: incident.incident_type, message: incident.message, source: "live_ops", action_label: "Review lockdown" })))}</article>
+          </section>`;
+      }
+      function renderPaper() {
+        return `${pageHeader("Paper Trading", "Paper mode is virtual. It never sends real broker orders.", `<span class="badge tone-paper">PAPER MODE — NO REAL ORDER</span>`)}
+          <section class="grid"><article class="card wide">${renderCardInner(findCard("paper"))}</article><article class="card"><h2>Purpose</h2><p class="muted">Practice fills, SL-limit miss handling, charges, reports, and readiness evidence.</p></article></section>`;
+      }
+      function renderBacktesting() {
+        return `${pageHeader("Backtesting", "Historical simulation with labelled assumptions, reliability, no-lookahead checks, and no real broker effects.", `<span class="badge tone-backtest">BACKTEST MODE — HISTORICAL</span>`)}
+          <section class="grid"><article class="card wide">${renderCardInner(findCard("backtesting"))}</article><article class="card"><h2>Assumptions</h2><p class="muted">Same-candle ambiguity and optimistic assumptions are labelled and cannot authorize real orders.</p></article></section>`;
+      }
+      function renderSchema() {
+        return `${pageHeader("Schema Mapping", "Canonical schema, CSV mapping confidence, validation, and mismatch warnings.")}
+          <section class="grid"><article class="card wide"><h2>Schema Safety</h2><p class="muted">Open /api/schema/registry for canonical fields. Missing required execution fields block unsafe workflows.</p></article><article class="card"><h2>Empty State</h2><p class="muted">No uploaded CSV is required for the control room to stay safe.</p></article></section>`;
+      }
+      async function renderSettingsPage() {
+        const settings = await apiGet("/api/settings?view=basic");
+        return `${pageHeader("Settings", "Dangerous settings are hidden by default, phase-locked when unsafe, validated, searchable, and audited.")}
+          <section class="grid"><article class="card full"><h2>Basic Settings</h2><table class="table"><thead><tr><th>Setting</th><th>Category</th><th>Current</th></tr></thead><tbody>${settings.slice(0, 28).map((item) => `<tr><td>${escapeHtml(item.display_name)}</td><td>${escapeHtml(item.category)}</td><td>${escapeHtml(item.current_value)}</td></tr>`).join("")}</tbody></table></article><article class="card"><h2>Dangerous Settings</h2><p class="muted">Protected settings require backend review and audit logging.</p></article></section>`;
+      }
+      async function renderReports() {
+        const reports = await apiGet("/api/ui/reports");
+        return `${pageHeader("Reports & Exports", "Report listing is on demand and secrets are excluded by backend contracts.")}
+          <section class="grid"><article class="card wide">${reports.length ? `<table class="table"><tbody>${reports.map((r) => `<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.category)}</td><td>${escapeHtml(r.size_bytes)} bytes</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No report files found yet.</div>`}</article><article class="card"><h2>Export Safety</h2><p class="muted">Exports and backups exclude secrets by default.</p></article></section>`;
+      }
+      async function renderLogs() {
+        const audit = await apiGet("/api/settings/audit");
+        return `${pageHeader("Logs / Audit", "Filterable audit view. Secret fields are redacted by backend and frontend.")}
+          <section class="grid"><article class="card wide"><table class="table"><thead><tr><th>Action</th><th>Setting</th><th>Message</th></tr></thead><tbody>${audit.map((e) => `<tr><td>${escapeHtml(e.action)}</td><td>${escapeHtml(e.setting_key || "-")}</td><td>${escapeHtml(e.message)}</td></tr>`).join("") || `<tr><td colspan="3">No audit events yet.</td></tr>`}</tbody></table></article><article class="card"><h2>Log Safety</h2><p class="muted">Actual credential values must never appear in audit display.</p></article></section>`;
+      }
+      async function renderSafety() {
+        const [safety, real] = await Promise.all([apiGet("/api/ui/safety-checklist"), apiGet("/api/ui/real-mode-readiness")]);
+        return `${pageHeader("Safety Checklist", "Controlled real mode requires backend confirmation, readiness, session, live ops, reconciliation, and fresh gate tokens.", `<span class="badge tone-danger">REAL ORDERS BACKEND-GATED</span>`)}
+          <section class="grid">
+            <article class="card wide"><h2>Checklist</h2>${safety.items.map((item) => `<div class="alert ${item.blocked ? "critical" : ""}"><strong>${escapeHtml(item.label)} — ${escapeHtml(item.status)}</strong><p class="muted">${escapeHtml(item.message)}</p></div>`).join("")}</article>
+            <article class="card locked-panel"><h2>${escapeHtml(real.title)}</h2>${metric("Real execution allowed", real.real_order_execution_allowed)}${metric("Locked", real.locked)}${metric("Mode", "CONTROLLED 1-LOT ONLY")}</article>
+          </section>`;
+      }
+      function renderHelp() {
+        return `${pageHeader("Help", "Release-candidate operating rules and safety expectations.")}
+          <section class="grid"><article class="card wide"><h2>What this UI does not do</h2><ul><li>No frontend trade decisions.</li><li>No direct Kite API calls.</li><li>No unrestricted real order placement, modification, or cancellation.</li><li>No secret display or token logging.</li><li>No strike scanner or automatic strike picker.</li></ul></article><article class="card"><h2>Operator Rule</h2><p class="muted">When blocked, read the why-not reasons before taking any next action.</p></article></section>`;
+      }
+      async function renderPage() {
+        const main = document.getElementById("main");
+        try {
+          if (state.error) {
+            main.innerHTML = showError(state.error.message);
+            return;
+          }
+          const pageMap = {
+            "dashboard": () => renderDashboard(),
+            "connection": () => renderConnection(),
+            "contracts": () => renderContracts(),
+            "market-data": () => renderMarketData(),
+            "market-behaviour": () => renderBehaviour(),
+            "trade-strategy": () => renderStrategy(),
+            "execution": () => renderExecution(),
+            "live-ops": () => renderLiveOps(),
+            "paper": () => renderPaper(),
+            "backtesting": () => renderBacktesting(),
+            "schema": () => renderSchema(),
+            "settings": () => renderSettingsPage(),
+            "reports": () => renderReports(),
+            "logs": () => renderLogs(),
+            "safety": () => renderSafety(),
+            "help": () => renderHelp(),
+          };
+          main.innerHTML = await (pageMap[state.page] || pageMap.dashboard)();
+          main.focus({ preventScroll: true });
+        } catch (error) {
+          main.innerHTML = `<div class="error">Page load failed: ${escapeHtml(error.message)}</div>`;
+        }
+      }
+      function navigate(route) {
+        history.pushState({}, "", route);
+        state.page = ROUTES[route] || "dashboard";
+        renderShell();
+        renderPage();
+      }
+      function toggleTheme() {
+        const root = document.getElementById("app");
+        root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      }
+      function showToast(message) { window.alert(message); }
+      async function refreshAll() {
+        try {
+          const [shell, dashboard, alerts] = await Promise.all([
+            apiGet("/api/ui/app-shell"),
+            apiGet("/api/ui/dashboard"),
+            apiGet("/api/ui/alerts"),
+          ]);
+          state.shell = shell;
+          state.dashboard = dashboard;
+          state.alerts = alerts.alerts || [];
+          state.lastUpdated = new Date();
+          state.error = null;
+          renderShell();
+          await renderPage();
+        } catch (error) {
+          state.error = error;
+          await renderPage();
+        }
+      }
+      document.addEventListener("visibilitychange", () => { state.visible = document.visibilityState === "visible"; });
+      window.addEventListener("popstate", () => {
+        state.page = ROUTES[window.location.pathname] || "dashboard";
+        renderShell();
+        renderPage();
+      });
+      refreshAll();
+      setInterval(() => { if (state.visible) refreshAll(); }, 3000);
+    </script>
+  </body>
+</html>
